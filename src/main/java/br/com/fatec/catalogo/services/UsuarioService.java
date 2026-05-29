@@ -18,6 +18,10 @@ public class UsuarioService {
 
     @Transactional
     public void salvar(UsuarioModel usuario) {
+        if (usuario.getRole() == null || usuario.getRole().isBlank()) {
+            usuario.setRole("ROLE_USER");
+        }
+
         // Criptografa a senha antes de salvar no Postgres
         usuario.setPassword(passwordEncoder.encode(usuario.getPassword()));
         repository.save(usuario);

@@ -16,11 +16,16 @@
             <div class="container">
                 <div class="card shadow mx-auto" style="max-width: 500px;">
                     <div class="card-header bg-white">
-                        <h2 class="mb-0">Novo Produto</h2>
+                        <h2 class="mb-0" th:text="${produto.idProduto == 0 ? 'Novo Produto' : 'Editar Produto'}">Novo Produto</h2>
                     </div>
                     <div class="card-body">
-                        <form th:action="@{/produtos/salvar}" th:object="${produto}" method="post">
+                        <form th:action="@{/produtos/salvar}" th:object="${produto}" method="post"
+                              onsubmit="return confirmarOperacao(this)">
                             <input type="hidden" th:field="*{idProduto}">
+
+                            <div class="alert alert-danger" th:if="${#fields.hasGlobalErrors()}">
+                                <p class="mb-0" th:each="err : ${#fields.globalErrors()}" th:text="${err}"></p>
+                            </div>
 
                             <div class="mb-3">
                                 <label class="form-label">Nome do Produto</label>
@@ -39,6 +44,14 @@
                             </div>
 
                             <div class="mb-3">
+                                <label class="form-label">Quantidade em Estoque</label>
+                                <input type="number" min="0" th:field="*{quantidade}"
+                                       th:classappend="${#fields.hasErrors('quantidade')} ? 'is-invalid' : ''"
+                                       class="form-control">
+                                <div class="invalid-feedback" th:if="${#fields.hasErrors('quantidade')}" th:errors="*{quantidade}"></div>
+                            </div>
+
+                            <div class="mb-3">
                                 <label class="form-label">Categoria</label>
                                 <select th:field="*{categoria}" class="form-select" required>
                                     <option value="" disabled selected>Selecione uma categoria...</option>
@@ -51,12 +64,23 @@
                             </div>
 
                             <div class="mt-4">
-                                <button type="submit" class="btn btn-primary">Salvar Produto</button>
+                                <button type="submit" class="btn btn-primary"
+                                        th:text="${produto.idProduto == 0 ? 'Salvar Produto' : 'Salvar Edição'}">Salvar Produto</button>
                                 <a th:href="@{/produtos}" class="btn btn-secondary">Cancelar</a>
                             </div>
                         </form>
                     </div>
                 </div>
             </div>
+
+            <script>
+                function confirmarOperacao(form) {
+                    const id = form.querySelector('input[name="idProduto"]')?.value;
+                    const isEdicao = id && id !== '0';
+                    return confirm(isEdicao
+                        ? 'Confirmar edição deste produto?'
+                        : 'Confirmar salvamento deste produto?');
+                }
+            </script>
         </body>
     </html>

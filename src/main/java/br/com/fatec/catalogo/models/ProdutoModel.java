@@ -28,27 +28,35 @@ public class ProdutoModel implements Serializable {
     @Positive(message = "O valor deve ser um número positivo.")
     private BigDecimal valor;
 
+    @NotNull(message = "A quantidade em estoque é obrigatória.")
+    private Integer quantidade;
+
     @NotNull(message = "A categoria é obrigatória")
     @ManyToOne
     @JoinColumn(name = "id_categoria_fk")
     private CategoriaModel categoria;
 
-    //Resolve o Desafio 3
+    // Resolve o controle de histórico por data da última alteração
     @Column(name="data_atualizacao")
-    private LocalDateTime dataCadastro;
+    private LocalDateTime dataAtualizacao;
 
     @PrePersist
     protected void onCreate() {
-        this.dataCadastro = LocalDateTime.now();
+        this.dataAtualizacao = LocalDateTime.now();
     }
 
-    // Getter e Setter para dataCadastro
-    public LocalDateTime getDataCadastro() {
-        return dataCadastro;
+    @PreUpdate
+    protected void onUpdate() {
+        this.dataAtualizacao = LocalDateTime.now();
     }
 
-    public void setDataCadastro(LocalDateTime dataCadastro) {
-        this.dataCadastro = dataCadastro;
+    // Getter e Setter para dataAtualizacao
+    public LocalDateTime getDataAtualizacao() {
+        return dataAtualizacao;
+    }
+
+    public void setDataAtualizacao(LocalDateTime dataAtualizacao) {
+        this.dataAtualizacao = dataAtualizacao;
     }
 
     // Construtores, Getters e Setters
@@ -77,6 +85,14 @@ public class ProdutoModel implements Serializable {
 
     public void setValor(BigDecimal valor) {
         this.valor = valor;
+    }
+
+    public Integer getQuantidade() {
+        return quantidade;
+    }
+
+    public void setQuantidade(Integer quantidade) {
+        this.quantidade = quantidade;
     }
 
     public CategoriaModel getCategoria() {
