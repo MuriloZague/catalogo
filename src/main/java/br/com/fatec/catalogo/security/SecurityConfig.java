@@ -21,10 +21,11 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
                 .authorizeHttpRequests(auth -> auth
+                    .requestMatchers("/error").permitAll()
                         .requestMatchers("/categorias/**").hasRole("ADMIN")
                         .requestMatchers("/usuarios/**").hasRole("ADMIN") // Somente Admin cadastra novos usuários
-                        .requestMatchers("/produtos").permitAll() // Público
-                        .requestMatchers("/produtos/novo", "/produtos/editar/**", "/produtos/excluir/**").hasRole("ADMIN")
+                    .requestMatchers("/produtos", "/produtos/salvar").authenticated()
+                    .requestMatchers("/produtos/novo", "/produtos/editar/**", "/produtos/excluir/**", "/produtos/historico").hasRole("ADMIN")
                         .anyRequest().authenticated()
                 )
                 .formLogin(form -> form

@@ -9,6 +9,9 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import java.time.format.DateTimeFormatter;
 
 @Controller
 @RequestMapping("/produtos")
@@ -22,7 +25,6 @@ public class ProdutoController {
                          @RequestParam(value = "categoriaId", required = false) Long categoriaId,
                          Model model) {
 
-        // 1. Lógica de Filtragem (Produtos)
         if (nome != null && !nome.isBlank()) {
             model.addAttribute("produtos", service.listarPorNome(nome));
         } else if (categoriaId != null) {
@@ -31,8 +33,6 @@ public class ProdutoController {
             model.addAttribute("produtos", service.listarTodos());
         }
 
-        // 2. O QUE ESTAVA FALTANDO: Carregar as categorias para o <select> do filtro
-        // Sem isso, o th:each="cat : ${categorias}" no HTML não encontra nada
         model.addAttribute("categorias", categoriaService.listarTodas());
 
         return "lista-produtos";
@@ -41,17 +41,35 @@ public class ProdutoController {
     @GetMapping("/novo")
     public String exibirFormulario(Model model) {
         model.addAttribute("produto", new ProdutoModel());
-        model.addAttribute("categorias", categoriaService.listarTodas()); // Garante que o select funcione
+        model.addAttribute("categorias", categoriaService.listarTodas());
         return "cadastro-produto";
     }
 
     @PostMapping("/salvar")
     public String salvar(@Valid @ModelAttribute("produto") ProdutoModel produto,
-                         BindingResult result) {
+                         BindingResult result,
+                         Model model,
+                         RedirectAttributes redirectAttributes) {
         if (result.hasErrors()) {
+            model.addAttribute("categorias", categoriaService.listarTodas());
             return "cadastro-produto";
         }
-        service.salvar(produto);
+
+        try {
+            ProdutoModel produtoSalvo = service.salvar(produto);
+            String acao = produto.getIdProduto() == 0 ? "salvo" : "editado";
+            String horario = produtoSalvo.getDataAtualizacao().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss"));
+            redirectAttributes.addFlashAttribute("mensagemSucesso", "Produto " + acao + " com sucesso as " + horario + ".");
+        } catch (IllegalArgumentException ex) {
+            result.rejectValue("quantidade", "quantidade.invalida", ex.getMessage());
+            model.addAttribute("categorias", categoriaService.listarTodas());
+            return "cadastro-produto";
+        } catch (RuntimeException ex) {
+            result.reject("erro.salvar", ex.getMessage());
+            model.addAttribute("categorias", categoriaService.listarTodas());
+            return "cadastro-produto";
+        }
+
         return "redirect:/produtos";
     }
 
@@ -59,7 +77,7 @@ public class ProdutoController {
     public String editar(@PathVariable long id, Model model) {
         model.addAttribute("produto", service.buscarPorId(id));
         model.addAttribute("categorias", categoriaService.listarTodas());
-        return "cadastro-produto"; // Reutilizamos o mesmo form para editar
+        return "cadastro-produto";
     }
 
     @GetMapping("/excluir/{id}")
@@ -68,8 +86,12 @@ public class ProdutoController {
         return "redirect:/produtos";
     }
 
+    @GetMapping("/historico")
+    public String historico(Model model) {
+        model.addAttribute("produtos", service.listarHistoricoPorAtualizacao());
+        return "historico-produtos";
+    }
+
     @Autowired
     private CategoriaService categoriaService;
-
-
 }
